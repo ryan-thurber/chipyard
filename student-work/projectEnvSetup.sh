@@ -15,3 +15,5 @@ ln -s /workspace/chipyard/generators/testchipip/src/main/resources/dramsim2_ini/
 cd /workspace/chipyard/tests
 cmake -B build
 cmake --build build
+
+cd ..
