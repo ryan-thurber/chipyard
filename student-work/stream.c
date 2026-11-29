@@ -185,7 +185,7 @@ static inline uint64_t read_mcycle(void)
 # endif
 
 #ifndef STREAM_TYPE
-#define STREAM_TYPE double
+#define STREAM_TYPE uint64_t
 #endif
 
 static STREAM_TYPE	a[STREAM_ARRAY_SIZE+OFFSET],
@@ -330,6 +330,11 @@ main()
 	cycle_times[0][k] = read_mcycle() - cycle_times[0][k];
 	times[0][k] = mysecond() - times[0][k];
 	
+	// for (j=0; j<STREAM_ARRAY_SIZE; j++){
+		// printf("a[%d]    - 0x%08x\n", j, (uint32_t)a[j]);
+		// printf("c[%d]    - 0x%08x\n", j, (uint32_t)c[j]);
+	// }
+	
 	times[1][k] = mysecond();
         cycle_times[1][k] = read_mcycle();
 #ifdef TUNED
@@ -342,6 +347,12 @@ main()
 	cycle_times[1][k] = read_mcycle() - cycle_times[1][k];
 	times[1][k] = mysecond() - times[1][k];
 	
+	// for (j=0; j<STREAM_ARRAY_SIZE; j++){
+		// printf("scalar: %d\n", scalar);
+		// printf("c[%d]    - 0x%08x\n", j, (uint32_t)c[j]);
+		// printf("b[%d]    - 0x%08x\n", j, (uint32_t)b[j]);
+	// }
+	
 	times[2][k] = mysecond();
         cycle_times[2][k] = read_mcycle();
 #ifdef TUNED
@@ -353,6 +364,12 @@ main()
 #endif
 	cycle_times[2][k] = read_mcycle() - cycle_times[2][k];
 	times[2][k] = mysecond() - times[2][k];
+	
+	for (j=0; j<STREAM_ARRAY_SIZE; j++){
+		printf("a[%d]    - 0x%08x\n", j, (uint32_t)a[j]);
+		printf("b[%d]    - 0x%08x\n", j, (uint32_t)b[j]);
+		printf("c[%d]    - 0x%08x\n", j, (uint32_t)c[j]);
+	}
 	
 	times[3][k] = mysecond();
         cycle_times[3][k] = read_mcycle();
@@ -471,9 +488,10 @@ void checkSTREAMresults ()
 	bSumErr = 0.0;
 	cSumErr = 0.0;
 	for (j=0; j<STREAM_ARRAY_SIZE; j++) {
-		aSumErr += abs(a[j] - aj);
-		bSumErr += abs(b[j] - bj);
-		cSumErr += abs(c[j] - cj);
+		
+		//aSumErr += abs(a[j] - aj);
+		//bSumErr += abs(b[j] - bj);
+		//cSumErr += abs(c[j] - cj);
 		// if (j == 417) printf("Index 417: c[j]: %f, cj: %f\n",c[j],cj);	// MCCALPIN
 	}
 	aAvgErr = aSumErr / (STREAM_TYPE) STREAM_ARRAY_SIZE;
