@@ -90,6 +90,7 @@ class WithTestBaselineCore(
 class TestConfig extends Config(
   new chipyard.example.WithTestDMA(0x20000000) ++
   new chipyard.config.WithNPerfCounters(8) ++
+  new chipyard.config.WithBroadcastManager ++   // no L2: matches course BaselineConfig
   new WithTestBaselineCore(1) ++
   new chipyard.config.AbstractConfig
 )

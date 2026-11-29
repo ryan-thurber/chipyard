@@ -52,6 +52,7 @@ class TestDMAModuleImp(outer: TestDMA) extends LazyModuleImp(outer) {
   val length     = RegInit(0.U(32.W))
   val status     = RegInit(STATUS_IDLE)
   val control    = RegInit(false.B)
+  val op         = RegInit(0.U(1.W))   // 0 = add, 1 = multiply
 
   // Level-sensitive interrupt line. Set when a transfer finishes, cleared by
   // software writing 0 to the IRQ register (or by starting a new transfer).
@@ -64,11 +65,20 @@ class TestDMAModuleImp(outer: TestDMA) extends LazyModuleImp(outer) {
     0x00 -> Seq(RegField(64, src_addr1,  RegFieldDesc("src_addr1",  "DMA source address 1 (8-byte aligned)"))),
     0x08 -> Seq(RegField(64, src_addr2,  RegFieldDesc("src_addr2",  "DMA source address 2 (8-byte aligned)"))),
     0x10 -> Seq(RegField(64, dst_addr,  RegFieldDesc("dst_addr",  "DMA destination address (8-byte aligned)"))),
-    0x18 -> Seq(RegField(32, length,    RegFieldDesc("length",    "Transaction length in bytes"))),
+    0x18 -> Seq(RegField(32, length,    RegFieldDesc("length",    "Transaction length in bytes (must be a multiple of 8)"))),
     0x1C -> Seq(RegField.r(32, status,  RegFieldDesc("status",    "DMA status: 0=idle, 1=busy, 2=done"))),
     0x20 -> Seq(RegField(1,  control,   RegFieldDesc("control",   "Write 1 to start; self-clears on completion"))),
     0x24 -> Seq(RegField(1,  irqWire,   RegFieldDesc("irq",       "Interrupt pending; write 0 to clear"))),
+    0x28 -> Seq(RegField(1,  op,        RegFieldDesc("op",        "Operation: 0=add, 1=multiply (per 32-bit element)"))),
     )
+
+  // Element-wise op on two 32-bit lanes packed in a 64-bit beat. Each lane is
+  // computed independently and truncated to 32 bits (C uint32_t semantics), so
+  // a carry/overflow in one element never spills into its neighbour.
+  def laneOp(a: UInt, b: UInt): UInt = {
+    def f(x: UInt, y: UInt): UInt = Mux(op === 1.U, (x * y)(31, 0), (x + y)(31, 0))
+    Cat(f(a(63, 32), b(63, 32)), f(a(31, 0), b(31, 0)))
+  }
 
   // Default values for the TileLink port. Chisel requires every output to be
   // driven every cycle; the FSM below overrides these in the states that use
@@ -136,7 +146,7 @@ class TestDMAModuleImp(outer: TestDMA) extends LazyModuleImp(outer) {
     is(s_read_resp2) {
       dmaOut.d.ready := true.B
       when(dmaOut.d.valid) {
-        dataBuffer := dataBuffer + dmaOut.d.bits.data
+        dataBuffer := laneOp(dataBuffer, dmaOut.d.bits.data)
         src_addr2 := src_addr2 + 8.U
         state := s_write_req
       }
