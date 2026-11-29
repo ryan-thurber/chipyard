@@ -40,8 +40,8 @@ RUN ./build-setup.sh riscv-tools \
     --skip-marshal \
     --skip-firesim
 
-COPY course/configs/CourseRocketConfig.scala \
-    /workspace/chipyard/generators/chipyard/src/main/scala/config/CourseRocketConfig.scala
+COPY course/configs/ \
+    /workspace/chipyard/generators/chipyard/src/main/scala/config/
 
 COPY scripts/test-install.sh /workspace/test-install.sh
 RUN chmod +x /workspace/test-install.sh
