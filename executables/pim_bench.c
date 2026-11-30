@@ -4,7 +4,8 @@
 // does not care whether the N elements are a vector or a sqrt(N) x sqrt(N)
 // matrix) it measures:
 //   cpu: C_cpu[i] = A[i] op B[i]       in a plain C loop
-//   dma: C_dma = A op B                computed by the DMA engine
+//   dma8:  C_dma = A op B  by the DMA, 8 B per bus request  (burst = 0, v1)
+//   dma64: C_dma = A op B  by the DMA, 64 B per bus request (burst = 1, v2)
 // and prints one CSV row per run. Both results are compared at the end of
 // run (outside the timed region); mismatches go in that row's `errors` column.
 //
@@ -31,6 +32,7 @@
 #define DMA_CONTROL   (DMA_BASE + 0x20)
 #define DMA_IRQ       (DMA_BASE + 0x24)
 #define DMA_OP        (DMA_BASE + 0x28)
+#define DMA_BURST     (DMA_BASE + 0x2C)
 #define REG32(a) (*(volatile uint32_t*)(uintptr_t)(a))
 #define REG64(a) (*(volatile uint64_t*)(uintptr_t)(a))
 
@@ -39,10 +41,10 @@
 
 // ---- Sizes -----------------------------------------------------------------
 // Override at build time: make pim_bench.riscv EXTRA_CFLAGS=-DSIZES=1024,4096
-// Each must be even (DMA length must be a multiple of 8 bytes).
-// 2 elements = one 8-byte beat: shows the fixed cost of offloading.
+// Each must be a multiple of 16 elements (64 B), the burst-mode request size.
+// 16 elements = one 64 B burst: shows the fixed cost of offloading.
 #ifndef SIZES
-#define SIZES 2, 1024, 4096
+#define SIZES 16, 1024, 4096
 #endif
 static const uint32_t sizes[] = { SIZES };
 #define NSIZES (sizeof(sizes) / sizeof(sizes[0]))
@@ -120,13 +122,14 @@ __attribute__((noinline)) static void cpu_mul(uint32_t n) {
 // CPU's prior stores are ordered before the start command (the coherence hub
 // then lets the DMA see them even if still in the D$). Everything here counts
 // as offload overhead and is inside the timed region.
-__attribute__((noinline)) static void dma_run(uint32_t op, uint32_t n) {
+__attribute__((noinline)) static void dma_run(uint32_t op, uint32_t burst, uint32_t n) {
     asm volatile("fence" ::: "memory");
     REG64(DMA_SRC_REG1) = (uintptr_t)A;
     REG64(DMA_SRC_REG2) = (uintptr_t)B;
     REG64(DMA_DST_REG)  = (uintptr_t)C_dma;
     REG32(DMA_LENGTH)   = n * sizeof(uint32_t);
     REG32(DMA_OP)       = op;
+    REG32(DMA_BURST)    = burst;
     REG32(DMA_IRQ)      = 0;   // clear pending bit; only set again on completion
     REG32(DMA_CONTROL)  = 1;
     while (REG32(DMA_IRQ) == 0) ;
@@ -151,7 +154,7 @@ int main(void) {
         const char *name = (op == OP_ADD) ? "add" : "mul";
         for (uint32_t k = 0; k < NSIZES; k++) {
             uint32_t n = sizes[k];
-            if (n > MAX_N || (n & 1)) { printf("skip N=%u\n", n); continue; }
+            if (n > MAX_N || (n % 16)) { printf("skip N=%u\n", n); continue; }
             counters_t s, e;
 
             prepare(n);
@@ -161,15 +164,18 @@ int main(void) {
             counters_t cpu_s = s, cpu_e = e;
             int cpu_err = check(op, n, C_cpu);
 
-            prepare(n);
-            read_counters(&s);
-            dma_run(op, n);
-            read_counters(&e);
-
-            int dma_err = check(op, n, C_dma);
-            total_errors += cpu_err + dma_err;
+            total_errors += cpu_err;
             print_row(name, n, "cpu", &cpu_s, &cpu_e, cpu_err);
-            print_row(name, n, "dma", &s, &e, dma_err);
+
+            for (uint32_t burst = 0; burst <= 1; burst++) {
+                prepare(n);
+                read_counters(&s);
+                dma_run(op, burst, n);
+                read_counters(&e);
+                int dma_err = check(op, n, C_dma);
+                total_errors += dma_err;
+                print_row(name, n, burst ? "dma64" : "dma8", &s, &e, dma_err);
+            }
         }
     }
     printf(total_errors ? "pim_bench FAILED\n" : "pim_bench done\n");
