@@ -45,7 +45,7 @@ static uint64_t ref_lane_op(int op, uint64_t a, uint64_t b) {
 }
 
 int main(void) {
-  const unsigned R = 2;                      // rows per bank
+  const unsigned R = 16;                      // rows per bank
   const unsigned rowA = 0, rowB = R, rowD = 2 * R;
   const unsigned n = R * N_BANKS;            // words per vector
 
