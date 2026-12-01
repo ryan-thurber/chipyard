@@ -9,7 +9,7 @@
 #define DMA_SRC_REG2       (DMA_BASE + 0x08)   // 64-bit
 #define DMA_DST_REG        (DMA_BASE + 0x10)   // 64-bit
 #define DMA_LENGTH         (DMA_BASE + 0x18)   // 32-bit
-#define DMA_OPERATION	   (DMA_BASE + 0x1C)   // bit 0 = operation
+#define DMA_OPERATION	   (DMA_BASE + 0x1C)
 #define DMA_STATUS         (DMA_BASE + 0x20)   // 32-bit, read-only: 0=idle 1=busy 2=done
 #define DMA_CONTROL        (DMA_BASE + 0x24)   // bit 0 = start
 #define DMA_IRQ            (DMA_BASE + 0x28)   // bit 0 = irq pending, write 0 to clear
@@ -30,7 +30,8 @@
 #define REG32(addr)       (*(volatile uint32_t*)(uintptr_t)(addr))
 #define REG64(addr)       (*(volatile uint64_t*)(uintptr_t)(addr))
 
-#define ARRAY_LENGTH 10
+#define ARRAY_SIZE	      10
+#define OPERATION		  true
 
 volatile int dma_completed = 0;
 
@@ -63,7 +64,7 @@ void __attribute__((interrupt, aligned(4))) handle_trap(void) {
 	 // 0x44444444, 0x55555555, 0x66666666, 0x77777777, 
 	 // 0x88888888, 0x99999999, 0xaaaaaaaa, 0xbbbbbbbb, 
 	 // 0xcccccccc, 0xdddddddd, 0xeeeeeeee, 0xffffffff};
-static volatile uint64_t dst_buf[ARRAY_LENGTH] __attribute__((aligned(16)));
+static volatile uint32_t dst_buf[ARRAY_SIZE] __attribute__((aligned(16)));
 
 int main(void) {
 
@@ -80,28 +81,27 @@ int main(void) {
     set_csr(mstatus, MSTATUS_MIE);
 	
 	srand(13313);
-    int min = 1, max = 100000;
+    int min = 1, max = 20000;
 	
 	// Setting up src_buf 1 and 2
-	uint64_t src_buf1[ARRAY_LENGTH] __attribute__((aligned(16))) = {0};
-	for(int i = 0; i < ARRAY_LENGTH; i++)
+	uint32_t src_buf1[ARRAY_SIZE] __attribute__((aligned(16))) = {0};
+	for(int i = 0; i < ARRAY_SIZE; i++)
 	{
 		src_buf1[i] = (rand() % (max - min + 1)) + min;
 	}
-	uint64_t src_buf2[ARRAY_LENGTH] __attribute__((aligned(16))) = {0};
-	for(int i = 0; i < ARRAY_LENGTH; i++)
+	uint32_t src_buf2[ARRAY_SIZE] __attribute__((aligned(16))) = {0};
+	for(int i = 0; i < ARRAY_SIZE; i++)
 	{
 		src_buf2[i] = (rand() % (max - min + 1)) + min;
 	}
 
     // 4. Program and start the DMA (64-bit stores for the 64-bit registers)
-    REG64(DMA_SRC_REG1) = (uintptr_t)src_buf1;
-    REG64(DMA_SRC_REG2) = (uintptr_t)src_buf2;
-    REG64(DMA_DST_REG) = (uintptr_t)dst_buf;
-	uint32_t operation = 0x1;
-	REG32(DMA_OPERATION) = operation;
-    REG32(DMA_LENGTH)  = sizeof(src_buf1);
-    REG32(DMA_CONTROL) = 0x1;                        // start
+    REG64(DMA_SRC_REG1)  = (uintptr_t)src_buf1;
+    REG64(DMA_SRC_REG2)  = (uintptr_t)src_buf2;
+    REG64(DMA_DST_REG)   = (uintptr_t)dst_buf;
+    REG32(DMA_LENGTH)    = sizeof(src_buf1);
+	REG32(DMA_OPERATION) = OPERATION;
+    REG32(DMA_CONTROL)   = 0x1;                        // start
 
     // 5. Wait for the interrupt handler to set the flag
     while (!dma_completed) {
@@ -115,27 +115,22 @@ int main(void) {
     }
 
     // 7. Verify results
-    for (int i = 0; i < ARRAY_LENGTH; i++) {
-        //if (dst_buf[i] != src_buf1[i] * src_buf2[i]) {
-        //    printf("Mismatch at %d: got 0x%08x expected 0x%08x\n",
-        //           i, dst_buf[i], src_buf1[i] * src_buf2[i]);
-            // 1;
-        //}
-		// I'd like visual proof that both buffers contain the same value
-		//else {
+    for (int i = 0; i < ARRAY_SIZE; i++) {
+        if (OPERATION) {
 			printf("Index: %d\n", i);
-			printf("Source Buffer 1    - 0x%08x\n", (uint32_t)src_buf1[i]);
-			printf("Source Buffer 2    - 0x%08x\n", (uint32_t)src_buf2[i]);
-			if(operation)
-			{
-				printf("Expected           - 0x%08x\n", (uint32_t)(src_buf1[i]*src_buf2[i]));
-			}
-			else
-			{
-				printf("Expected           - 0x%08x\n", (uint32_t)(src_buf1[i]+src_buf2[i]));
-			}
-			printf("Destination Buffer - 0x%08x\n", (uint32_t)dst_buf[i]);
-		//}
+			printf("Source Buffer 1    - 0x%08x\n", src_buf1[i]);
+			printf("Source Buffer 2    - 0x%08x\n", src_buf2[i]);
+			printf("Expected           - 0x%08x\n", src_buf1[i]*src_buf2[i]);
+			printf("Destination Buffer - 0x%08x\n", dst_buf[i]);
+        }
+		// I'd like visual proof that both buffers contain the same value
+		else {
+			printf("Index: %d\n", i);
+			printf("Source Buffer 1    - 0x%08x\n", src_buf1[i]);
+			printf("Source Buffer 2    - 0x%08x\n", src_buf2[i]);
+			printf("Expected           - 0x%08x\n", src_buf1[i]+src_buf2[i]);
+			printf("Destination Buffer - 0x%08x\n", dst_buf[i]);
+		}
     }
 
     printf("DMA test passed\n");

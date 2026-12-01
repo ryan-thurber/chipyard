@@ -1,0 +1,5 @@
+Just a list of common commands I forget:
+
+see list of configs - make find-configs
+
+The way I've been running code with a config - make run-binary CONFIG=StreamBaselineConfig BINARY=../../tests/build/stream.riscv

@@ -90,11 +90,6 @@ class WithTestBaselineCore(
 class TestConfig extends Config(
   new chipyard.example.WithTestDMA(0x20000000) ++
   new chipyard.config.WithNPerfCounters(8) ++
-  new freechips.rocketchip.subsystem.WithInclusiveCache(
-    nWays = 8,
-    capacityKB = 512,
-    outerLatencyCycles = 40
-  ) ++
   new WithTestBaselineCore(1) ++
   new chipyard.config.AbstractConfig
 )

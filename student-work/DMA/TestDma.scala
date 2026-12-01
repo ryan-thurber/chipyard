@@ -62,11 +62,11 @@ class TestDMAModuleImp(outer: TestDMA) extends LazyModuleImp(outer) {
   // NOTE: 64-bit fields must be written with 64-bit stores. The regmapper
   // ignores writes that do not cover every byte of a field.
   outer.mmioNode.regmap(
-    0x00 -> Seq(RegField(64, src_addr1, RegFieldDesc("src_addr1", "DMA source address 1 (8-byte aligned)"))),
-    0x08 -> Seq(RegField(64, src_addr2, RegFieldDesc("src_addr2", "DMA source address 2 (8-byte aligned)"))),
+    0x00 -> Seq(RegField(64, src_addr1,  RegFieldDesc("src_addr1",  "DMA source address 1 (8-byte aligned)"))),
+    0x08 -> Seq(RegField(64, src_addr2,  RegFieldDesc("src_addr2",  "DMA source address 2 (8-byte aligned)"))),
     0x10 -> Seq(RegField(64, dst_addr,  RegFieldDesc("dst_addr",  "DMA destination address (8-byte aligned)"))),
     0x18 -> Seq(RegField(32, length,    RegFieldDesc("length",    "Transaction length in bytes"))),
-	0x1C -> Seq(RegField(1,  operation, RegFieldDesc("operation", "Addition = False, Multiplication = True"))),
+	0x1C -> Seq(RegField(1,  operation, RegFieldDesc("operation", "False = Addition, True = Multiplication"))),
     0x20 -> Seq(RegField.r(32, status,  RegFieldDesc("status",    "DMA status: 0=idle, 1=busy, 2=done"))),
     0x24 -> Seq(RegField(1,  control,   RegFieldDesc("control",   "Write 1 to start; self-clears on completion"))),
     0x28 -> Seq(RegField(1,  irqWire,   RegFieldDesc("irq",       "Interrupt pending; write 0 to clear"))),
@@ -97,7 +97,6 @@ class TestDMAModuleImp(outer: TestDMA) extends LazyModuleImp(outer) {
         status  := STATUS_BUSY
         irqWire := false.B
         state   := s_read_req1
-		dataBuffer := 0.U
       }
     }
 
@@ -140,9 +139,11 @@ class TestDMAModuleImp(outer: TestDMA) extends LazyModuleImp(outer) {
       dmaOut.d.ready := true.B
       when(dmaOut.d.valid) {
 	    when(operation) {
-		    dataBuffer := dataBuffer * dmaOut.d.bits.data
+		  val upper = (dataBuffer(63, 32) * dmaOut.d.bits.data(63,32))(31,0)
+		  val lower = (dataBuffer(31, 0) * dmaOut.d.bits.data(31,0))(31,0)
+		  dataBuffer := Cat(upper, lower)
 		}.otherwise {
-            dataBuffer := dataBuffer + dmaOut.d.bits.data
+          dataBuffer := dataBuffer + dmaOut.d.bits.data
 		}
         src_addr2 := src_addr2 + 8.U
         state := s_write_req
