@@ -53,6 +53,10 @@ static const uint32_t sizes[] = { SIZES };
 #define MAX_N 16384      // 64 KiB per array, 16x the 4 KiB D$
 #endif
 
+#ifndef STATIC_DENOMINATOR
+#define STATIC_DENOMINATOR 1
+#endif
+
 // Static globals (not stack) so large N fits. All four arrays live in one pool,
 // each offset by an extra 1 KiB. Without the padding every array starts at a
 // multiple of 4 KiB, so A[i], B[i] and C[i] all map to the SAME set of the
@@ -163,27 +167,27 @@ int main(void) {
             if (n > MAX_N || (n % 16)) { printf("skip N=%u\n", n); continue; }
             counters_t s, e;
 
-            prepare(n);
-            read_counters(&s);
-            if (op == OP_ADD) cpu_add(n); else cpu_mul(n);
-			for (uint32_t i = 0; i < n; i++) {
-				c = i;
-				d = i*2 + 1;
-				f = (d - c) % 5;
-			}
-            read_counters(&e);
-            counters_t cpu_s = s, cpu_e = e;
-            int cpu_err = check(op, n, C_cpu);
+            // prepare(n);
+            // read_counters(&s);
+            // if (op == OP_ADD) cpu_add(n); else cpu_mul(n);
+			// for (uint32_t i = 0; i < n; i++) {
+				// c = i;
+				// d = i*2 + 1;
+				// f = (d - c) % 5;
+			// }
+            // read_counters(&e);
+            // counters_t cpu_s = s, cpu_e = e;
+            // int cpu_err = check(op, n, C_cpu);
 
-            total_errors += cpu_err;
-            print_row(name, n, "cpu", &cpu_s, &cpu_e, cpu_err);
+            // total_errors += cpu_err;
+            // print_row(name, n, "cpu", &cpu_s, &cpu_e, cpu_err);
 
             for (uint32_t burst = 0; burst <= 1; burst++) {
                 prepare(n);
                 read_counters(&s);
 				
                 dma_start(op, burst, n);
-				for (uint32_t i = 0; i < n; i++) {
+				for (uint32_t i = 0; i < n/STATIC_DENOMINATOR; i++) {
 					c = i;
 					d = i*2 + 1;
 					f = (d - c) % 5;
