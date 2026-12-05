@@ -1,0 +1,7 @@
+op,	N,	impl,	cycles,	cycles2,	instret,	dmem_req,	dc_stall,	md_stall,	errors
+add,	16,	bank,	548,	2972,	147,	9,	11,	0,	0
+add,	1024,	bank,	978,	75244,	227,	31,	76,	0,	0
+add,	4096,	bank,	2142,	291852,	467,	91,	92,	0,	0
+mul,	16,	bank,	489,	2743,	147,	8,	13,	0,	0
+mul,	1024,	bank,	965,	75149,	223,	30,	75,	0,	0
+mul,	4096,	bank,	2127,	292382,	467,	91,	74,	0,	0
