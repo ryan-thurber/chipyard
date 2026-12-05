@@ -1,0 +1,28 @@
+%Warning: System has stack size 8192 kb which may be too small; suggest 'ulimit -c 11705' or larger
+[UART] UART0 is here (stdin/stdout).
+
+
+op,N,impl,		cycles,	instret,	dmem_req,	dc_stall,	md_stall,	errors
+add,16,dma8,	1507,	295,		26,			86,			12,			0
+add,1024,dma8,	54764,	12980,		1304,		454,		768,		0
+add,4096,dma8,	211462,	50520,		4972,		835,		3072,		0
+
+op,N,impl,		cycles,	instret,	dmem_req,	dc_stall,	md_stall,	errors
+add,16,dma64,	857,	220,		10,			32,			12,			0
+add,1024,dma64,	28856,	6520,		12,			386,		768,		0
+add,4096,dma64,	112630,	25720,		12,			459,		3072,		0
+
+
+op,N,impl,		cycles,	instret,	dmem_req,	dc_stall,	md_stall,	errors
+mul,16,dma8,	1348,	340,		34,			35,			12,			0
+mul,1024,dma8,	54571,	12880,		1284,		506,		768,		0
+mul,4096,dma8,	211515,	50500,		4968,		864,		3072,		0
+
+op,N,impl,		cycles,	instret,	dmem_req,	dc_stall,	md_stall,	errors
+mul,16,dma64,	872,	220,		10,			30,			12,			0
+mul,1024,dma64,	28757,	6520,		12,			363,		768,		0
+mul,4096,dma64,	112588,	25720,		12,			477,		3072,		0
+
+
+pim_bench done
+- /workspace/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.TestConfig/gen-collateral/TestDriver.v:158: Verilog $finish

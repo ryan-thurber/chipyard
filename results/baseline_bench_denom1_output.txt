@@ -1,0 +1,23 @@
+%Warning: System has stack size 8192 kb which may be too small; suggest 'ulimit -c 11471' or larger
+[UART] UART0 is here (stdin/stdout).
+
+
+op,N,impl,		cycles,	instret,	dmem_req,	dc_stall,	md_stall,	errors
+add,16,cpu,		3134,	1029,		0,			0,			0,			0
+add,1024,cpu,	182095,	61509,		0,			0,			0,			0
+add,4096,cpu,	723070,	245829,		0,			0,			0,			0
+
+
+
+
+
+
+
+op,N,impl,		cycles,	instret,	dmem_req,	dc_stall,	md_stall,	errors
+mul,16,cpu,		3347,	1028,		0,			0,			0,			0
+mul,1024,cpu,	214806,	61508,		0,			0,			0,			0
+mul,4096,cpu,	854227,	245828,		0,			0,			0,			0
+
+
+pim_bench done
+- /workspace/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.StreamBaselineConfig/gen-collateral/TestDriver.v:158: Verilog $finish
