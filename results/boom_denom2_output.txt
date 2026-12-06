@@ -1,0 +1,7 @@
+op,	N,	impl,	cycles,	instret,	dmem_req,	dc_stall,	md_stall,	errors
+add,	16,	cpu,	2241,	829,	0,	0,	0,	0
+add,	1024,	cpu,	122385,	48709,	0,	0,	0,	0
+add,	4096,	cpu,	485350,	194629,	0,	0,	0,	0
+mul,	16,	cpu,	2404,	828,	0,	0,	0,	0
+mul,	1024,	cpu,	155299,	48708,	0,	0,	0,	0
+mul,	4096,	cpu,	616373,	194628,	0,	0,	0,	0
